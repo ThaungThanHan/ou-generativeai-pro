@@ -47,7 +47,7 @@ print("OPENAI_API_KEY found:", bool(os.getenv("OPENAI_API_KEY")))
 
 from langchain.chat_models import init_chat_model
 
-model = init_chat_model("openai:gpt-5.5")
+model = init_chat_model("openai:gpt-4o-mini")
 # model = init_chat_model("anthropic:claude-3-5-sonnet-latest")
 # model = init_chat_model("google_genai:gemini-2.0-flash")
 
@@ -69,7 +69,7 @@ from langchain_core.prompts import PromptTemplate, ChatPromptTemplate
 # PromptTemplate = a single plain-text string with blanks.
 simple_template = PromptTemplate(
     input_variables=["topic"],
-    template="Explain {topic} to a complete beginner in 2-3 sentences."
+    template="Explain {topic} to a complete beginner in 1 sentence."
 )
 
 # .format() fills the blank and returns the finished text.

@@ -39,7 +39,7 @@ load_dotenv()  # Loads variables like OPENAI_API_KEY into environment
 from langchain.chat_models import init_chat_model
 
 # "gpt-5.5" is the latest model
-model = init_chat_model("openai:gpt-5.5")
+model = init_chat_model("openai:gpt-4o-mini")
 
 
 # -------------------------------------------------------
@@ -186,29 +186,29 @@ def run_agent(question: str):
 
 # 1. Simple case → single tool call
 # Agent should directly use "add"
-run_agent("What is 42 + 58?")
+# run_agent("What is 42 + 58?")
 
 
-# 2. Medium complexity → multiple steps
-# Agent must:
-#   multiply → then divide
-run_agent("What is 15 multiplied by 8, then divided by 3?")
+# # 2. Medium complexity → multiple steps
+# # Agent must:
+# #   multiply → then divide
+# run_agent("What is 15 multiplied by 8, then divided by 3?")
 
 
-# 3. Complex reasoning → planning required
-# Agent must:
-#   step 1: calculate area
-#   step 2: calculate square root
-run_agent(
-    "I have a rectangle with width 12 and height 7. "
-    "What is its area, and what is the square root of that area?"
-)
+# # 3. Complex reasoning → planning required
+# # Agent must:
+# #   step 1: calculate area
+# #   step 2: calculate square root
+# run_agent(
+#     "I have a rectangle with width 12 and height 7. "
+#     "What is its area, and what is the square root of that area?"
+# )
 
 
-# 4. Edge case → error handling
-# Agent should handle divide-by-zero gracefully
+# # 4. Edge case → error handling
+# # Agent should handle divide-by-zero gracefully
 run_agent("What is 100 divided by 0?")
 
 
-# Final message
-print("✅ Agent demo complete! Next: try 03_search_agent.py")
+# # Final message
+# print("✅ Agent demo complete! Next: try 03_search_agent.py")
