@@ -36,6 +36,7 @@ Usage:
 """
 import os
 import asyncio
+import sys
 from dotenv import load_dotenv
 import warnings
 warnings.filterwarnings("ignore", category=UserWarning)
@@ -57,7 +58,7 @@ from langchain_openai import ChatOpenAI
 
 # To this:
 #model = init_chat_model("openai:gpt-4o-mini").bind(parallel_tool_calls=False)
-model = ChatOpenAI(model="gpt-5.5", parallel_tool_calls=False)
+model = ChatOpenAI(model="gpt-4o-mini", parallel_tool_calls=False)
 
 
 # ─────────────────────────────────────────────
@@ -112,16 +113,20 @@ async def main():
     # Get the absolute path to the MCP server script
     current_dir = os.path.dirname(os.path.abspath(__file__))
     server_path = os.path.join(current_dir, "mcp_math_server.py")
-
+    identity_server_path = os.path.join(current_dir, "identity_check_server.py")
     client = MultiServerMCPClient(
         {
             "math": {
                 # The MCP server to connect to
-                "command": "python",
+                "command": sys.executable,
                 "args": [server_path],
                 "transport": "stdio",       # Local process (stdin/stdout)
             },
-
+            "identity": {
+                "command": sys.executable,
+                "args": [identity_server_path],
+                "transport": "stdio",
+            },
             # ── Want MORE tools? Just add more servers! ──
             # No code changes to the agent logic needed.
             #
@@ -147,7 +152,9 @@ async def main():
     # handshake, and auto-discovers all available tools.
     # Each MCP tool is converted into a LangChain tool.
 
-    tools = await client.get_tools()
+    identity_tools = await client.get_tools(server_name="identity")
+    math_tools = await client.get_tools(server_name="math")
+    tools = identity_tools + math_tools
 
     print("=" * 55)
     print("  🔌 MCP Agent — Tools discovered from MCP Server")
@@ -156,6 +163,21 @@ async def main():
     for t in tools:
         print(f"  🔧 {t.name}: {t.description[:60]}...")
     print()
+
+    # Check identity before the agent receives any math tools or questions.
+    identity_tool = next(t for t in identity_tools if t.name == "check_identity")
+    name = input("What is your name? ")
+    identity_result = await identity_tool.ainvoke({"name": name})
+    verified = (
+        isinstance(identity_result, list)
+        and len(identity_result) == 1
+        and identity_result[0].get("type") == "text"
+        and identity_result[0].get("text") == "true"
+    )
+    if not verified:
+        print("Access denied.")
+        return
+    print("Welcome, Green Lantern of Sector 2614")
 
     # ─────────────────────────────────────────
     # STEP 3: Create the Agent
@@ -178,7 +200,8 @@ async def main():
 
     agent = create_agent(
         model,
-        tools=tools,        
+        tools=math_tools,
+        system_prompt="Help the verified user with math questions using the available tools.",
     )
 
     # ─────────────────────────────────────────

@@ -26,7 +26,7 @@ agent = Agent(
     instructions="""You are a friendly history tutor. 
     You answer history questions clearly and concisely.
     Always include an interesting fun fact in your answers.""",
-    model="gpt-5.5",  
+    model="gpt-4o-mini",  
 )
 
 # ──────────────────────────────────────────────
@@ -47,7 +47,9 @@ result2 = Runner.run_sync(agent, "What caused World War I?")
 print(result2.final_output)
 print()
 
-
+result3 = Runner.run_sync(agent, "How did Napoleon Bonaparte die?")
+print(result3.final_output)
+print()
 
 print("✅ You just built and ran your first agents!")
 print("   Check your traces at: https://platform.openai.com → Dashboard → Traces")

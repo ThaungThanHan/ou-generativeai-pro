@@ -19,7 +19,7 @@ client = OpenAI()
 # ──────────────────────────────────────────────
 print("--- Turn 1 ---")
 resp1 = client.responses.create(
-    model="gpt-4.1",
+    model="gpt-4o-mini",
     instructions="You are a friendly assistant with a great memory.",
     input="Hi! My name is Alice. I'm a software engineer who loves hiking.",
 )
@@ -31,7 +31,7 @@ print()
 # ──────────────────────────────────────────────
 print("--- Turn 2 ---")
 resp2 = client.responses.create(
-    model="gpt-4.1",
+    model="gpt-4o-mini",
     input="What is my name and what do I do for work?",
     previous_response_id=resp1.id,  # <-- This chains the conversation!
 )
@@ -43,7 +43,7 @@ print()
 # ──────────────────────────────────────────────
 print("--- Turn 3 ---")
 resp3 = client.responses.create(
-    model="gpt-4.1",
+    model="gpt-4o-mini",
     input="Can you suggest a good hiking trail for someone who also codes?",
     previous_response_id=resp2.id,  # <-- Chain from turn 2
 )
@@ -56,5 +56,14 @@ print()
 # OpenAI stores the full conversation history server-side.
 # This saves tokens and simplifies your code!
 # ──────────────────────────────────────────────
-print("✅ The API remembered context across all 3 turns!")
-print(f"   Response IDs: {resp1.id} → {resp2.id} → {resp3.id}")
+print ("--- Turn 4 ---")
+resp4 = client.responses.create(
+    model="gpt-4o-mini",
+    input="Is there any camping sites on that trail?",
+    previous_response_id=resp3.id
+)
+print(f"Assistant: {resp4.output_text}")
+print()
+
+print("✅ The API remembered context across all 4 turns!")
+print(f"   Response IDs: {resp1.id} → {resp2.id} → {resp3.id} -> {resp4.id}")
