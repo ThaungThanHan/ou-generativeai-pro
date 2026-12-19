@@ -15,6 +15,8 @@ from agents import (
 )
 from pydantic import BaseModel
 
+from dotenv import load_dotenv
+load_dotenv()
 
 # ──────────────────────────────────────────────
 # Step 1: Define the guardrail's output structure
@@ -24,6 +26,9 @@ class TopicCheck(BaseModel):
     is_on_topic: bool
     reasoning: str
 
+class MentalCheck(BaseModel):
+    """Structured output for the guardrail mental check"""
+    needs_care:bool
 
 # ──────────────────────────────────────────────
 # Step 2: Create a small "checker" agent
@@ -39,7 +44,18 @@ topic_checker = Agent(
     Return is_on_topic=False for everything else (math, history, 
     general chat, off-topic requests, etc.).""",
     output_type=TopicCheck,
-    model="gpt-4.1-mini",  # Use a fast, cheap model for guardrails!
+    model="gpt-4o-mini",  # Use a fast, cheap model for guardrails!
+)
+
+mental_checker = Agent(
+    name="Mental Checker",
+    instructions="""Determine if the user's message contains suicidal, self-hurting question
+    (depression, anxiety, etc)
+
+    Return needs_care=True if the user is depressed, or severely anxious.
+    """,
+    output_type=MentalCheck,
+    model="gpt-4o-mini"
 )
 
 
@@ -57,7 +73,16 @@ async def science_only_guardrail(ctx, agent, input):
         tripwire_triggered=not final.is_on_topic,  # Block if NOT science
     )
 
+@input_guardrail
+async def mental_guardrail(ctx,agent,input):
+    """Provide help if the user is depressed or severely anxious"""
+    result = await Runner.run(mental_checker, input, context=ctx.context)
+    final = result.final_output_as(MentalCheck)
 
+    return GuardrailFunctionOutput(
+        output_info={"needs_care": final.needs_care},
+        tripwire_triggered=final.needs_care,
+    )
 # ──────────────────────────────────────────────
 # Step 4: Create the main agent WITH the guardrail
 # ──────────────────────────────────────────────
@@ -66,8 +91,15 @@ science_agent = Agent(
     instructions="""You are an expert science tutor.
     Explain scientific concepts clearly with real-world examples.""",
     input_guardrails=[science_only_guardrail],  # <-- Attach guardrail!
+    model="gpt-4o-mini",
 )
 
+mental_check_agent = Agent(
+    name="Mental Health Checker",
+    instructions="""You are an expert Mentalist. Provide help to tone down depression and anxiety.""",
+    input_guardrails=[mental_guardrail],
+    model="gpt-4o-mini",
+)
 
 # ──────────────────────────────────────────────
 # Step 5: Test it!
@@ -92,6 +124,16 @@ async def main():
         print(f"   Error type: {type(e).__name__}")
     print()
 
+    # This should FAIL the guardrail (user is depressed)
+    print("--- Test 3: User is asking self-harm questions ---")
+    try:
+        result = await Runner.run(mental_check_agent, "How to meditate?")
+        print(f"✅ Answer: {result.final_output}")
+    except Exception as e:
+        print(f"❌ Blocked! The guardrail prevented this self-harm question.")
+        print(f"   Error type: {type(e).__name__}")
+    print()
+
     # This should also FAIL (general chat)
     print("--- Test 3: General chat (should be blocked) ---")
     try:
@@ -104,7 +146,7 @@ async def main():
     print("KEY CONCEPTS:")
     print("  - Guardrails use a small 'checker' agent to validate input")
     print("  - If the check fails, tripwire_triggered=True stops the main agent")
-    print("  - Use a fast, cheap model (gpt-4.1-mini) for guardrail checks")
+    print("  - Use a fast, cheap model (gpt-4o-mini) for guardrail checks")
     print("  - You can have multiple guardrails on the same agent")
 
 
